@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import BottomNav from "@/components/BottomNav";
 import PwaRegister from "@/components/PwaRegister";
 import { APP_NAME, APP_DESCRIPTION } from "@/lib/constants";
 
@@ -64,8 +65,11 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased">
         <Header />
-        <main className="min-h-[calc(100vh-8rem)]">{children}</main>
+        <main className="min-h-[calc(100vh-8rem)] pb-20 sm:pb-0">
+          {children}
+        </main>
         <Footer />
+        <BottomNav />
         <PwaRegister />
       </body>
     </html>
