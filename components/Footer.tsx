@@ -1,7 +1,7 @@
 export default function Footer() {
   return (
-    <footer className="border-t border-border-grey/60 mt-20">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+    <footer className="border-t border-border-grey/60 mt-16 sm:mt-20">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="text-white font-semibold">

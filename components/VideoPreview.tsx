@@ -25,7 +25,6 @@ export default function VideoPreview({
     <div className="mt-8 animate-slide-up">
       <div className="bg-black-surface border border-border-grey rounded-2xl p-6 sm:p-8 shadow-xl shadow-black/40">
         <div className="flex flex-col sm:flex-row gap-6 items-start">
-          {/* Thumbnail placeholder */}
           <div className="w-full sm:w-48 h-28 sm:h-32 rounded-xl bg-gradient-to-br from-gold/20 to-black-surface border border-gold/30 flex items-center justify-center flex-shrink-0">
             <svg
               className="w-12 h-12 text-gold"

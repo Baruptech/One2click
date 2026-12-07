@@ -19,6 +19,7 @@ export const metadata: Metadata = {
     "authorized download",
     "direct video",
     "mp4 downloader",
+    "Vimeo download",
     "PWA",
   ],
   manifest: "/manifest.webmanifest",

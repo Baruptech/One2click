@@ -59,6 +59,12 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Project Structure
 
 ```
+
+git add .
+git commit -m "Fix Vercel build configuration"
+git push origin main
+
+
 one2click/
 ├── app/
 │   ├── api/
