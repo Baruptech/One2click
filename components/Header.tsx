@@ -12,57 +12,53 @@ const navItems = [
 
 export default function Header() {
   const pathname = usePathname();
-  const isHome = pathname === "/";
 
   return (
-    <header className="w-full sticky top-0 z-50">
-      {/* App-style status bar feel + header */}
-      <div className="bg-black/95 backdrop-blur-xl border-b border-border-grey/50">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="h-14 sm:h-16 flex items-center justify-between">
-            {/* Logo + App name */}
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl overflow-hidden ring-1 ring-gold/40 group-hover:ring-gold/80 shadow-md shadow-gold/10 transition-all">
-                <Image
-                  src="/icons/icon-192.png"
-                  alt="One2click"
-                  fill
-                  className="object-cover"
-                  priority
-                />
-              </div>
-              <div className="flex flex-col leading-none">
-                <span className="text-[17px] sm:text-xl font-semibold tracking-tight text-white group-hover:text-gold transition-colors">
-                  One<span className="text-gold">2</span>click
-                </span>
-                {!isHome && (
-                  <span className="text-[10px] text-muted-grey mt-0.5 hidden sm:block">
-                    Authorized Downloader
-                  </span>
-                )}
-              </div>
-            </Link>
+    <header className="sticky top-0 z-50 w-full">
+      <div className="border-b border-white/[0.06] bg-[#080808]/80 backdrop-blur-2xl supports-[backdrop-filter]:bg-[#080808]/70">
+        <div className="mx-auto flex h-[52px] max-w-5xl items-center justify-between px-4 sm:h-14 sm:px-6">
+          {/* Brand */}
+          <Link
+            href="/"
+            className="group flex items-center gap-2.5 transition-opacity hover:opacity-90"
+          >
+            <div className="relative h-7 w-7 overflow-hidden rounded-lg ring-1 ring-gold/30 transition-all group-hover:ring-gold/60 sm:h-8 sm:w-8">
+              <Image
+                src="/icons/icon-192.png"
+                alt="One2click"
+                fill
+                className="object-cover"
+                priority
+                sizes="32px"
+              />
+            </div>
+            <span className="text-[15px] font-semibold tracking-tight text-white sm:text-base">
+              One<span className="text-gold">2</span>click
+            </span>
+          </Link>
 
-            {/* Desktop navigation */}
-            <nav className="hidden sm:flex items-center gap-0.5">
-              {navItems.map((item) => {
-                const active = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`px-3.5 py-2 text-sm rounded-lg transition-colors ${
-                      active
-                        ? "text-gold bg-gold/10"
-                        : "text-muted-grey hover:text-white hover:bg-white/5"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
+          {/* Desktop nav */}
+          <nav className="hidden items-center gap-1 sm:flex">
+            {navItems.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`relative rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                    active
+                      ? "text-gold"
+                      : "text-muted-grey hover:text-white"
+                  }`}
+                >
+                  {item.label}
+                  {active && (
+                    <span className="absolute inset-x-3 -bottom-[13px] h-px bg-gold" />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
       </div>
     </header>

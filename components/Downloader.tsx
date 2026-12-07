@@ -13,6 +13,29 @@ interface VideoInfo {
   url: string;
 }
 
+function LoadingSkeleton() {
+  return (
+    <div className="mt-8 animate-fade-in">
+      <div className="rounded-2xl border border-border-grey bg-black-surface p-6 sm:p-8">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+          <div className="h-28 w-full shrink-0 animate-pulse rounded-xl bg-white/[0.04] sm:h-32 sm:w-48" />
+          <div className="min-w-0 flex-1 space-y-4">
+            <div className="space-y-2">
+              <div className="h-5 w-3/4 animate-pulse rounded bg-white/[0.06]" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-white/[0.04]" />
+            </div>
+            <div className="flex gap-2">
+              <div className="h-7 w-14 animate-pulse rounded-full bg-white/[0.04]" />
+              <div className="h-7 w-20 animate-pulse rounded-full bg-white/[0.04]" />
+            </div>
+            <div className="h-11 w-full animate-pulse rounded-xl bg-gold/10 sm:w-40" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Downloader() {
   const [url, setUrl] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -51,7 +74,7 @@ export default function Downloader() {
         return;
       }
 
-      setStatus("Retrieving video information...");
+      setStatus("Fetching video details...");
 
       const infoRes = await fetch("/api/video/info", {
         method: "POST",
@@ -82,6 +105,7 @@ export default function Downloader() {
 
     setIsDownloading(true);
     setError(null);
+    setStatus("Preparing download...");
 
     try {
       const res = await fetch("/api/download", {
@@ -94,6 +118,7 @@ export default function Downloader() {
 
       if (!res.ok || !data.success) {
         setError(data.error || "Download failed.");
+        setStatus(null);
         setIsDownloading(false);
         return;
       }
@@ -108,23 +133,25 @@ export default function Downloader() {
       document.body.removeChild(link);
 
       setStatus("Download started in your browser.");
+      setTimeout(() => setStatus(null), 4000);
     } catch {
       setError("Failed to start download.");
+      setStatus(null);
     } finally {
       setIsDownloading(false);
     }
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto">
-      <form onSubmit={handleSubmit} className="relative">
+    <div className="mx-auto w-full max-w-2xl">
+      <form onSubmit={handleSubmit}>
         <div className="relative">
           <input
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="Paste a direct video URL or Vimeo link"
-            className="w-full px-5 py-4 pr-32 rounded-2xl bg-black-surface border border-border-grey text-white placeholder:text-muted-grey focus:outline-none focus:ring-2 focus:ring-gold/50 focus:border-gold transition-all text-base"
+            className="w-full rounded-2xl border border-border-grey bg-black-surface px-5 py-4 pr-28 text-base text-white placeholder:text-muted-grey/70 transition-all focus:border-gold/50 focus:outline-none focus:ring-2 focus:ring-gold/20 disabled:opacity-60"
             disabled={isLoading}
             autoComplete="off"
             spellCheck={false}
@@ -132,41 +159,56 @@ export default function Downloader() {
           <button
             type="submit"
             disabled={isLoading}
-            className="absolute right-2 top-1/2 -translate-y-1/2 px-5 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-black font-semibold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-gold px-5 py-2.5 text-sm font-semibold text-black transition-all hover:bg-gold-light disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isLoading ? "Working..." : "Check"}
+            {isLoading ? (
+              <span className="flex items-center gap-2">
+                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Check
+              </span>
+            ) : (
+              "Check"
+            )}
           </button>
         </div>
       </form>
 
-      {status && (
-        <div className="mt-4 flex items-center gap-2 text-gold text-sm animate-fade-in">
-          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-            <circle
-              className="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              strokeWidth="4"
-            />
-            <path
-              className="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-            />
+      {/* Status */}
+      {status && !isLoading && (
+        <div className="mt-4 flex items-center gap-2 text-sm text-gold animate-fade-in">
+          <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           {status}
         </div>
       )}
 
+      {/* Loading status while fetching */}
+      {isLoading && status && (
+        <div className="mt-4 flex items-center gap-2 text-sm text-gold animate-fade-in">
+          <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+          </svg>
+          {status}
+        </div>
+      )}
+
+      {/* Error */}
       {error && (
-        <div className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm animate-fade-in">
+        <div className="mt-4 animate-fade-in rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-300">
           {error}
         </div>
       )}
 
-      {videoInfo && (
+      {/* Skeleton while loading */}
+      {isLoading && <LoadingSkeleton />}
+
+      {/* Preview */}
+      {!isLoading && videoInfo && (
         <VideoPreview
           info={videoInfo}
           onDownload={handleDownload}

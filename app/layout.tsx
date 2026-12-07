@@ -66,7 +66,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased">
         <Header />
-        <main className="min-h-[calc(100vh-8rem)] pb-20 sm:pb-0">
+        <main className="min-h-[calc(100vh-7rem)] pb-20 sm:pb-0">
           {children}
         </main>
         <Footer />
