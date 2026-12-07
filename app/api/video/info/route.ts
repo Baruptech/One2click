@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateVideoUrl } from "@/lib/url-validator";
 import { checkRateLimit, getClientIp } from "@/lib/security";
+import { getVimeoVideoDetails } from "@/lib/vimeo";
 
 export async function POST(request: NextRequest) {
   try {
-    const ip = getClientIp(request);
-    const rate = checkRateLimit(ip);
-
+    const rate = checkRateLimit(getClientIp(request));
     if (!rate.allowed) {
       return NextResponse.json(
         { error: "Too many requests. Please wait a moment and try again." },
@@ -15,17 +14,13 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { url } = body;
+    const url = body?.url;
 
-    if (!url) {
-      return NextResponse.json(
-        { error: "URL is required." },
-        { status: 400 }
-      );
+    if (!url || typeof url !== "string") {
+      return NextResponse.json({ error: "URL is required." }, { status: 400 });
     }
 
     const validation = validateVideoUrl(url);
-
     if (!validation.valid || !validation.normalizedUrl) {
       return NextResponse.json(
         { error: validation.reason || "Invalid URL." },
@@ -33,8 +28,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // For direct files we can do a lightweight HEAD request to get size / type
-    // (with strict timeout and size limits)
+    if (validation.provider === "vimeo" && validation.videoId) {
+      const video = await getVimeoVideoDetails(validation.videoId);
+      return NextResponse.json({
+        success: true,
+        url: validation.normalizedUrl,
+        title: video.name,
+        filename: video.filename,
+        extension: ".mp4",
+        contentType: "video/mp4",
+        sizeBytes: video.sizeBytes,
+        sizeFormatted: video.sizeBytes
+          ? formatBytes(video.sizeBytes)
+          : "Provided by Vimeo when available",
+        downloadAvailable: Boolean(video.downloadUrl),
+        provider: "vimeo",
+        message: video.downloadUrl
+          ? "Vimeo provided an authorized, temporary download link."
+          : "Vimeo did not provide a download link. The video owner may have disabled downloads or your account may not have access.",
+      });
+    }
+
     let contentType: string | null = null;
     let contentLength: number | null = null;
     let filename: string | null = null;
@@ -42,46 +56,38 @@ export async function POST(request: NextRequest) {
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 8000);
+      try {
+        const headResponse = await fetch(validation.normalizedUrl, {
+          method: "HEAD",
+          signal: controller.signal,
+          headers: { "User-Agent": "One2click/1.0 (Authorized Downloader)" },
+          redirect: "follow",
+        });
 
-      const headResponse = await fetch(validation.normalizedUrl, {
-        method: "HEAD",
-        signal: controller.signal,
-        headers: {
-          "User-Agent": "One2click/1.0 (Authorized Downloader)",
-        },
-        redirect: "follow",
-      });
+        if (headResponse.ok) {
+          contentType = headResponse.headers.get("content-type");
+          const lengthHeader = headResponse.headers.get("content-length");
+          if (lengthHeader) contentLength = parseInt(lengthHeader, 10);
 
-      clearTimeout(timeout);
+          const disposition = headResponse.headers.get("content-disposition");
+          if (disposition) {
+            const match = disposition.match(/filename[^;=\n]*=(([\'"]).*?\2|[^;\n]*)/);
+            if (match?.[1]) filename = match[1].replace(/[\'"]/g, "");
+          }
 
-      if (headResponse.ok) {
-        contentType = headResponse.headers.get("content-type");
-        const lengthHeader = headResponse.headers.get("content-length");
-        if (lengthHeader) {
-          contentLength = parseInt(lengthHeader, 10);
-        }
-
-        // Try to extract filename from Content-Disposition or URL
-        const disposition = headResponse.headers.get("content-disposition");
-        if (disposition) {
-          const match = disposition.match(
-            /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/
-          );
-          if (match && match[1]) {
-            filename = match[1].replace(/['"]/g, "");
+          if (!filename) {
+            filename =
+              new URL(validation.normalizedUrl).pathname.split("/").pop() ||
+              "video";
           }
         }
-
-        if (!filename) {
-          const pathname = new URL(validation.normalizedUrl).pathname;
-          filename = pathname.split("/").pop() || "video";
-        }
+      } finally {
+        clearTimeout(timeout);
       }
     } catch {
-      // HEAD may fail (CORS, blocked, etc.) – still allow download attempt
+      // Some hosts do not support HEAD. The direct URL can still be attempted.
     }
 
-    // Basic title from filename
     const title =
       filename?.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ") ||
       "Video File";
@@ -94,16 +100,20 @@ export async function POST(request: NextRequest) {
       extension: validation.extension,
       contentType,
       sizeBytes: contentLength,
-      sizeFormatted: contentLength
-        ? formatBytes(contentLength)
-        : "Unknown size",
+      sizeFormatted: contentLength ? formatBytes(contentLength) : "Unknown size",
       downloadAvailable: true,
+      provider: "direct-file",
       message:
-        "Direct video file detected. You can download it if you have permission to do so.",
+        "Direct video file detected. Download only content you own or are authorized to save.",
     });
-  } catch {
+  } catch (error) {
     return NextResponse.json(
-      { error: "Failed to process the video URL." },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to process the video URL.",
+      },
       { status: 500 }
     );
   }
@@ -111,8 +121,11 @@ export async function POST(request: NextRequest) {
 
 function formatBytes(bytes: number): string {
   if (bytes === 0) return "0 B";
-  const k = 1024;
   const sizes = ["B", "KB", "MB", "GB", "TB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+  const index = Math.floor(Math.log(bytes) / Math.log(1024));
+  return (
+    parseFloat((bytes / Math.pow(1024, index)).toFixed(2)) +
+    " " +
+    sizes[index]
+  );
 }

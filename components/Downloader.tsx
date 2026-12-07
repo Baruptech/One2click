@@ -36,7 +36,6 @@ export default function Downloader() {
     setStatus("Validating URL...");
 
     try {
-      // Step 1: Validate
       const validateRes = await fetch("/api/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -54,7 +53,6 @@ export default function Downloader() {
 
       setStatus("Retrieving video information...");
 
-      // Step 2: Get info
       const infoRes = await fetch("/api/video/info", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -100,10 +98,9 @@ export default function Downloader() {
         return;
       }
 
-      // Trigger browser download
       const link = document.createElement("a");
       link.href = data.downloadUrl;
-      link.download = videoInfo.filename || "video.mp4";
+      link.download = data.filename || videoInfo.filename || "video.mp4";
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       document.body.appendChild(link);
@@ -126,7 +123,7 @@ export default function Downloader() {
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            placeholder="Paste a direct video URL (https://.../*.mp4)"
+            placeholder="Paste a direct video URL or Vimeo link"
             className="w-full px-5 py-4 pr-32 rounded-2xl bg-black-surface border border-border-grey text-white placeholder:text-muted-grey focus:outline-none focus:ring-2 focus:ring-gold/50 focus:border-gold transition-all text-base"
             disabled={isLoading}
             autoComplete="off"
@@ -142,14 +139,9 @@ export default function Downloader() {
         </div>
       </form>
 
-      {/* Status / Loading */}
       {status && (
         <div className="mt-4 flex items-center gap-2 text-gold text-sm animate-fade-in">
-          <svg
-            className="animate-spin h-4 w-4"
-            viewBox="0 0 24 24"
-            fill="none"
-          >
+          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
             <circle
               className="opacity-25"
               cx="12"
@@ -168,14 +160,12 @@ export default function Downloader() {
         </div>
       )}
 
-      {/* Error */}
       {error && (
         <div className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm animate-fade-in">
           {error}
         </div>
       )}
 
-      {/* Preview */}
       {videoInfo && (
         <VideoPreview
           info={videoInfo}

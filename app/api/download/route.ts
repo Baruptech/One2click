@@ -1,18 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateVideoUrl } from "@/lib/url-validator";
 import { checkRateLimit, getClientIp } from "@/lib/security";
+import { getVimeoVideoDetails } from "@/lib/vimeo";
 
-/**
- * Download endpoint.
- * For security and Vercel limits we do NOT proxy the video content.
- * Instead we return a validated direct URL that the browser can download.
- * This avoids turning the app into an open proxy.
- */
 export async function POST(request: NextRequest) {
   try {
-    const ip = getClientIp(request);
-    const rate = checkRateLimit(ip);
-
+    const rate = checkRateLimit(getClientIp(request));
     if (!rate.allowed) {
       return NextResponse.json(
         { error: "Too many requests. Please wait a moment and try again." },
@@ -21,17 +14,13 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { url } = body;
+    const url = body?.url;
 
-    if (!url) {
-      return NextResponse.json(
-        { error: "URL is required." },
-        { status: 400 }
-      );
+    if (!url || typeof url !== "string") {
+      return NextResponse.json({ error: "URL is required." }, { status: 400 });
     }
 
     const validation = validateVideoUrl(url);
-
     if (!validation.valid || !validation.normalizedUrl) {
       return NextResponse.json(
         { error: validation.reason || "Invalid or unsupported URL." },
@@ -39,18 +28,42 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Return the validated URL so the client can trigger a browser download
-    // (using <a download> or window.location)
+    if (validation.provider === "vimeo" && validation.videoId) {
+      const video = await getVimeoVideoDetails(validation.videoId);
+
+      if (!video.downloadUrl) {
+        return NextResponse.json(
+          {
+            error:
+              "Vimeo has not made a downloadable file available for this video. Downloads must be enabled by the owner and permitted for your account.",
+          },
+          { status: 403 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        downloadUrl: video.downloadUrl,
+        filename: video.filename,
+        provider: "vimeo",
+        message: "Authorized temporary Vimeo download link created.",
+      });
+    }
+
     return NextResponse.json({
       success: true,
       downloadUrl: validation.normalizedUrl,
-      message:
-        "Authorized direct download URL ready. The browser will handle the download.",
+      message: "Authorized direct download URL ready.",
       note: "Only use this for content you own or have explicit permission to download.",
     });
-  } catch {
+  } catch (error) {
     return NextResponse.json(
-      { error: "Failed to prepare download." },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to prepare download.",
+      },
       { status: 500 }
     );
   }
